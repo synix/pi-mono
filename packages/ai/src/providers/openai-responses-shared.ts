@@ -472,7 +472,7 @@ export async function processResponsesStream<TApi extends Api>(
 				currentBlock = null;
 				stream.push({ type: "toolcall_end", contentIndex: blockIndex(), toolCall, partial: output });
 			}
-		} else if (event.type === "response.completed") {
+		} else if (event.type === "response.completed" || event.type === "response.incomplete") {
 			const response = event.response;
 			if (response?.id) {
 				output.responseId = response.id;
@@ -503,6 +503,10 @@ export async function processResponsesStream<TApi extends Api>(
 			}
 			// Map status to stop reason
 			output.stopReason = mapStopReason(response?.status);
+			// Filtered output is a failure, not a length stop.
+			if (response?.incomplete_details?.reason === "content_filter") {
+				throw new Error("incomplete: content_filter");
+			}
 			if (output.content.some((b) => b.type === "toolCall") && output.stopReason === "stop") {
 				output.stopReason = "toolUse";
 			}
